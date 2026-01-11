@@ -1,0 +1,7 @@
+flask
+selenium
+beautifulsoup4
+webdriver-manager
+requests
+undetected-chromedriver
+setuptools

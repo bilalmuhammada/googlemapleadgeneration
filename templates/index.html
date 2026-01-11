@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GMap Lead Finder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.5s ease-out;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 min-h-screen text-slate-800">
+
+    <div class="container mx-auto px-4 py-12 max-w-5xl">
+        
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-5xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600 mb-4">
+                Lead Finder
+            </h1>
+            <p class="text-xl text-slate-500 font-medium">
+                Find business leads by City & Category instantly.
+            </p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="glass rounded-3xl shadow-2xl p-8 mb-10 transform hover:scale-[1.01] transition duration-300">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">City / Location</label>
+                    <input type="text" id="city" placeholder="e.g. Messina" 
+                        class="w-full px-5 py-4 rounded-xl bg-white border border-slate-200 focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 outline-none transition font-medium text-lg">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Category</label>
+                    <input type="text" id="category" placeholder="e.g. Restaurants" 
+                        class="w-full px-5 py-4 rounded-xl bg-white border border-slate-200 focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 outline-none transition font-medium text-lg">
+                </div>
+
+
+
+                <div class="flex items-end">
+                    <button onclick="searchLeads()" id="searchBtn"
+                        class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold py-4 px-8 rounded-xl transition shadow-xl hover:shadow-2xl flex items-center justify-center gap-3 text-lg">
+                        <span>Find Leads</span>
+                        <svg id="searchIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <svg id="spinner" class="animate-spin h-6 w-6 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status Area -->
+            <div id="statusArea" class="hidden mt-6 flex flex-col items-center justify-center gap-3 p-6 bg-indigo-50 rounded-xl text-indigo-700 font-medium">
+                 <div class="flex items-center gap-3" id="statusAnimation">
+                    <svg class="w-5 h-5 animate-spin hidden" id="statusSpinner" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <span id="statusMsg">Searching Google Maps...</span>
+                 </div>
+                 
+                 <div class="w-full max-w-lg mt-2 hidden" id="progressContainer">
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span id="progressPercent">0%</span>
+                        <span id="progressRatio">0 / 0</span>
+                    </div>
+                    <div class="w-full bg-indigo-200 rounded-full h-2.5 overflow-hidden">
+                        <div id="progressBar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                 </div>
+            </div>
+        </div>
+
+        <!-- Help Section -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex gap-4 items-start">
+                <div class="bg-indigo-100 p-2 rounded-lg text-indigo-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-800">How to use</h4>
+                    <p class="text-sm text-slate-500 mt-1">Enter a city name and what business type you want.</p>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex gap-4 items-start">
+                <div class="bg-green-100 p-2 rounded-lg text-green-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-800">Pagination</h4>
+                    <p class="text-sm text-slate-500 mt-1">Results are shown in pages of 10 for better accuracy and readability.</p>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex gap-4 items-start">
+                <div class="bg-pink-100 p-2 rounded-lg text-pink-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-800">Deep Search</h4>
+                    <p class="text-sm text-slate-500 mt-1">Visiting website to find Email, Socials and WhatsApp.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Area -->
+        <div id="resultsArea" class="hidden space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+                <div class="flex items-center gap-4">
+                    <h2 class="text-2xl font-bold text-slate-700 ml-2">Found Leads <span id="countBadge" class="ml-2 bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-base">0</span></h2>
+                    <button onclick="downloadCSV()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold py-2 px-4 rounded-lg transition shadow-md flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Export CSV
+                    </button>
+                </div>
+                
+                <div id="paginationControls" class="hidden flex items-center gap-2">
+
+                    <button onclick="changePage(-1)" id="prevBtn" class="p-2 hover:bg-white rounded-lg border border-slate-200 disabled:opacity-30 transition shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    <span id="pageInfo" class="text-sm font-bold text-slate-600 min-w-[80px] text-center">Page 1 / 1</span>
+                    <button onclick="changePage(1)" id="nextBtn" class="p-2 hover:bg-white rounded-lg border border-slate-200 disabled:opacity-30 transition shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div id="leadsList" class="grid grid-cols-1 gap-6 min-h-[400px]">
+                <!-- Cards will be injected here -->
+            </div>
+
+            <div id="bottomPagination" class="hidden flex justify-center pt-8 pb-12">
+                <div class="flex items-center gap-2">
+                    <button onclick="changePage(-1)" id="prevBtnBottom" class="px-6 py-3 bg-white border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition disabled:opacity-50">Previous</button>
+                    <button onclick="changePage(1)" id="nextBtnBottom" class="px-6 py-3 bg-white border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition disabled:opacity-50">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="error" class="hidden glass rounded-2xl shadow-xl p-6 border-l-4 border-red-500 text-red-700 bg-red-50 mt-6">
+            <p class="font-bold flex items-center gap-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                Error Finding Leads
+            </p>
+            <p id="error-msg" class="mt-1 ml-8"></p>
+        </div>
+    </div>
+
+    <script>
+        let allLeads = [];
+        let currentPage = 1;
+        const leadsPerPage = 10;
+
+        async function searchLeads() {
+            const city = document.getElementById('city').value;
+            const category = document.getElementById('category').value;
+
+            
+            if(!city || !category) {
+                alert("Please enter both City and Category");
+                return;
+            }
+
+            const resultsArea = document.getElementById('resultsArea');
+            const leadsList = document.getElementById('leadsList');
+            const errorDiv = document.getElementById('error');
+            const btn = document.getElementById('searchBtn');
+            const spinner = document.getElementById('spinner');
+            const searchIcon = document.getElementById('searchIcon');
+            const statusArea = document.getElementById('statusArea');
+            const statusMsg = document.getElementById('statusMsg');
+            const statusSpinner = document.getElementById('statusSpinner');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const progressPercent = document.getElementById('progressPercent');
+            const progressRatio = document.getElementById('progressRatio');
+
+            // Reset
+            allLeads = [];
+            currentPage = 1;
+            resultsArea.classList.add('hidden');
+            errorDiv.classList.add('hidden');
+            leadsList.innerHTML = '';
+            document.getElementById('countBadge').innerText = '0';
+            document.getElementById('paginationControls').classList.add('hidden');
+            document.getElementById('bottomPagination').classList.add('hidden');
+
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            searchIcon.classList.add('hidden');
+            
+            statusArea.classList.remove('hidden', 'bg-green-50', 'text-green-700');
+            statusArea.classList.add('bg-indigo-50', 'text-indigo-700');
+            statusMsg.innerText = "Searching Google Maps... filtering ads and results";
+            statusSpinner.classList.remove('hidden');
+            progressContainer.classList.add('hidden');
+            progressBar.style.width = '0%';
+            progressBar.classList.add('bg-indigo-600');
+            progressBar.classList.remove('bg-green-600');
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ city, category })
+
+                });
+
+                if(!response.ok) throw new Error("Search failed to start.");
+
+                resultsArea.classList.remove('hidden');
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let totalFound = 0;
+
+                while (true) {
+                    const {done, value} = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n').filter(l => l.trim() !== '');
+                    
+                    for(const line of lines) {
+                        try {
+                            const data = JSON.parse(line);
+                            if(data.total_found !== undefined) {
+                                totalFound = data.total_found;
+                                statusMsg.innerText = `Found ${totalFound} businesses. Extracting details...`;
+                                progressContainer.classList.remove('hidden');
+                                progressRatio.innerText = `0 / ${totalFound}`;
+                                continue;
+                            }
+                            if(data.error) continue;
+
+                            allLeads.push(data);
+                            document.getElementById('countBadge').innerText = allLeads.length;
+                            
+                            // Progress bar
+                            if(totalFound > 0) {
+                                let percent = Math.round((allLeads.length / totalFound) * 100);
+                                progressBar.style.width = percent + '%';
+                                progressPercent.innerText = percent + '%';
+                                progressRatio.innerText = `${allLeads.length} / ${totalFound}`;
+                            }
+
+                            if(currentPage === 1) renderPage();
+                        } catch(e) {}
+                    }
+                }
+
+                statusMsg.innerText = `Complete! Found ${allLeads.length} relevant leads.`;
+                statusSpinner.classList.add('hidden');
+                statusArea.classList.replace('bg-indigo-50', 'bg-green-50');
+                statusArea.classList.replace('text-indigo-700', 'text-green-700');
+                progressBar.classList.replace('bg-indigo-600', 'bg-green-600');
+                
+                if(allLeads.length > leadsPerPage) {
+                    document.getElementById('paginationControls').classList.remove('hidden');
+                    document.getElementById('bottomPagination').classList.remove('hidden');
+                }
+
+            } catch (err) {
+                errorDiv.classList.remove('hidden');
+                document.getElementById('error-msg').innerText = err.message;
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                searchIcon.classList.remove('hidden');
+            }
+        }
+
+        function renderPage() {
+            const leadsList = document.getElementById('leadsList');
+            leadsList.innerHTML = '';
+            
+            const start = (currentPage - 1) * leadsPerPage;
+            const end = start + leadsPerPage;
+            const pageLeads = allLeads.slice(start, end);
+            const totalPages = Math.ceil(allLeads.length / leadsPerPage) || 1;
+
+            document.getElementById('pageInfo').innerText = `Page ${currentPage} / ${totalPages}`;
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('nextBtn').disabled = currentPage === totalPages;
+            document.getElementById('prevBtnBottom').disabled = currentPage === 1;
+            document.getElementById('nextBtnBottom').disabled = currentPage === totalPages;
+
+            pageLeads.forEach(lead => appendLeadCard(lead));
+        }
+
+        function changePage(offset) {
+            const totalPages = Math.ceil(allLeads.length / leadsPerPage);
+            const newPage = currentPage + offset;
+            if(newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                renderPage();
+                window.scrollTo({ top: document.getElementById('resultsArea').offsetTop - 50, behavior: 'smooth' });
+            }
+        }
+
+        function downloadCSV() {
+            if(!allLeads || !allLeads.length) {
+                alert("No leads to export!");
+                return;
+            }
+
+            const headers = ["Name", "Category", "Phone", "Email", "WhatsApp", "Website", "Socials", "Map URL"];
+            const csvRows = [headers.join(",")];
+
+            for(const lead of allLeads) {
+                const socials = lead.socials ? lead.socials.join("; ") : "";
+                const row = [
+                    lead.name || "Unknown",
+                    lead.category || "Unknown",
+                    lead.phone || "Not Found",
+                    lead.email || "Not Found",
+                    lead.whatsapp || "Not Found",
+                    lead.website || "",
+                    socials,
+                    lead.map_url || ""
+                ].map(field => {
+                    const str = String(field);
+                    // Escape quotes and wrap in quotes if contains comma
+                    if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+                        return `"${str.replace(/"/g, '""')}"`;
+                    }
+                    return str;
+                });
+                csvRows.push(row.join(","));
+            }
+
+            const csvContent = csvRows.join("\n");
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('hidden', '');
+            a.setAttribute('href', url);
+            a.setAttribute('download', 'leads_export.csv');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function appendLeadCard(lead) {
+
+            const leadsList = document.getElementById('leadsList');
+            const card = document.createElement('div');
+            card.className = "glass p-6 rounded-2xl shadow-lg border border-white hover:shadow-xl transition flex flex-col md:flex-row gap-6 relative overflow-hidden group animate-fade-in-up";
+            
+            let socialsHtml = '';
+            if(lead.socials && lead.socials.length) {
+                socialsHtml = '<div class="flex gap-3 mt-3 flex-wrap">';
+                lead.socials.forEach(s => {
+                    try {
+                        let domain = new URL(s).hostname.replace('www.','');
+                        socialsHtml += `<a href="${s}" target="_blank" class="text-xs bg-indigo-50 text-indigo-600 px-2 py-1 rounded-md hover:bg-indigo-100 truncate border border-indigo-100">${domain}</a>`;
+                    } catch(e) {}
+                });
+                socialsHtml += '</div>';
+            } else {
+                socialsHtml = '<p class="text-xs text-slate-400 mt-3 italic">No social profiles found</p>';
+            }
+
+            card.innerHTML = `
+                <div class="flex-1">
+                    <div class="flex items-center gap-3 mb-1">
+                        <h3 class="text-2xl font-bold text-slate-800 group-hover:text-indigo-600 transition">${lead.name}</h3>
+                        ${lead.category && lead.category !== 'Unknown' ? `
+                        <span class="text-[10px] font-bold uppercase tracking-widest bg-slate-100 text-slate-500 px-2 py-1 rounded-md border border-slate-200">${lead.category}</span>
+                        ` : ''}
+                    </div>
+                    <div class="flex flex-wrap gap-4 mt-3">
+                        ${lead.phone && lead.phone !== 'Not Found' ? `
+                        <a href="tel:${lead.phone}" class="flex items-center gap-2 text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100 hover:bg-slate-100 transition">
+                            <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+                            <span class="font-mono text-sm">${lead.phone}</span>
+                        </a>` : ''}
+                        
+                        ${lead.email && lead.email !== 'Not Found' ? `
+                        <a href="mailto:${lead.email}" class="flex items-center gap-2 text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100 hover:bg-slate-100 transition">
+                            <svg class="w-4 h-4 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            <span class="text-sm select-all">${lead.email}</span>
+                        </a>` : ''}
+
+                        ${lead.whatsapp && lead.whatsapp !== 'Not Found' ? `
+                        <a href="${lead.whatsapp}" target="_blank" class="flex items-center gap-2 text-slate-600 bg-green-50 px-3 py-1.5 rounded-lg border border-green-100 hover:bg-green-100 transition">
+                            <svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+                            <span class="text-sm font-semibold truncate max-w-[150px]">${lead.whatsapp}</span>
+                        </a>` : ''}
+                    </div>
+                    ${socialsHtml}
+                </div>
+                <div class="flex flex-col gap-2 justify-center min-w-[140px]">
+                    ${lead.website ? `
+                    <a href="${lead.website}" target="_blank" class="w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2 px-4 rounded-lg transition shadow-md hover:shadow-lg">
+                        Visit Website
+                    </a>` : ''}
+                    <a href="${lead.map_url}" target="_blank" class="w-full text-center bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold py-2 px-4 rounded-lg transition">
+                        View on Map
+                    </a>
+                </div>
+            `;
+            leadsList.appendChild(card);
+        }
+    </script>
+</body>
+</html>
